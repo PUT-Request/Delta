@@ -130,7 +130,7 @@ func (app *App) currentProvider() string {
 
 func (app *App) currentModel() string {
 	if app.cfg == nil {
-		return "librecode"
+		return "delta"
 	}
 
 	return app.cfg.Assistant.Model

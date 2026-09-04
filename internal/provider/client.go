@@ -194,6 +194,8 @@ func NewHTTPCompletionClient() *HTTPCompletionClient {
 			NextProtos: []string{"h2"},
 		},
 	}
+	transport.Protocols = new(http.Protocols)
+	transport.Protocols.SetUnencryptedHTTP2(true)
 
 	return &HTTPCompletionClient{
 		client: &http.Client{

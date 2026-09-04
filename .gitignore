@@ -73,7 +73,7 @@ Thumbs.db
 /skills/
 
 # Local planning scratch space
-.librecode/work/
+.delta/work/
 
 # Firecrawl artifacts
 .firecrawl/

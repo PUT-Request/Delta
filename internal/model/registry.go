@@ -12,11 +12,12 @@ type ConfigReader interface {
 
 // RegistryOptions configures a model registry.
 type RegistryOptions struct {
-	ConfigReader ConfigReader `json:"-"`
-	Model        ModelConfig  `json:"model"`
+	ConfigReader ConfigReader  `json:"-"`
+	Model        ModelConfig   `json:"model"`
+	Models       []ModelConfig `json:"models,omitempty"`
 }
 
-// ModelConfig holds the single custom model configuration from config.yaml.
+// ModelConfig holds a single model configuration from config.yaml.
 type ModelConfig struct {
 	BaseURL       string            `json:"base_url"`
 	APIKey        string            `json:"api_key"`
@@ -26,53 +27,68 @@ type ModelConfig struct {
 	Headers       map[string]string `json:"headers,omitempty"`
 	Compat        map[string]any    `json:"compat,omitempty"`
 	API           string            `json:"api,omitempty"`
+	Name          string            `json:"name,omitempty"`
 }
 
 // Registry loads models from config and resolves provider request auth.
 type Registry struct {
-	config    ModelConfig
-	models    []Model
-	lock      sync.RWMutex
+	models []Model
+	config ModelConfig
+	lock   sync.RWMutex
 }
 
 // NewRegistryContext creates a registry from config.yaml model settings.
 func NewRegistryContext(_ context.Context, options *RegistryOptions) *Registry {
+	models := buildAllModels(options)
 	config := options.Model
-	models := buildModelsFromConfig(config)
+	if len(options.Models) > 0 {
+		config = options.Models[0]
+	}
 	registry := &Registry{
-		config: config,
 		models: models,
+		config: config,
 	}
 	return registry
 }
 
-func buildModelsFromConfig(config ModelConfig) []Model {
-	if config.Model == "" {
-		return []Model{}
+func buildAllModels(options *RegistryOptions) []Model {
+	var all []Model
+
+	for _, cfg := range options.Models {
+		all = append(all, buildOneModel(cfg))
 	}
 
+	if len(all) == 0 && options.Model.Model != "" {
+		all = append(all, buildOneModel(options.Model))
+	}
+
+	return all
+}
+
+func buildOneModel(config ModelConfig) Model {
 	api := config.API
 	if api == "" {
 		api = "openai-completions"
 	}
 
-	name := config.Model
+	name := config.Name
+	if name == "" {
+		name = config.Model
+	}
 
-	return []Model{
-		{
-			Provider:      "custom",
-			ID:            config.Model,
-			Name:          name,
-			API:           api,
-			BaseURL:       config.BaseURL,
-			Input:         []InputMode{InputText, InputImage},
-			Cost:          Cost{Input: 0, Output: 0, CacheRead: 0, CacheWrite: 0},
-			ContextWindow: config.ContextWindow,
-			MaxTokens:     config.MaxTokens,
-			Reasoning:     false,
-			Headers:       cloneStringMap(config.Headers),
-			Compat:        cloneAnyMap(config.Compat),
-		},
+	return Model{
+		Provider:      "custom",
+		ID:            config.Model,
+		Name:          name,
+		API:           api,
+		BaseURL:       config.BaseURL,
+		Input:         []InputMode{InputText, InputImage},
+		Cost:          Cost{Input: 0, Output: 0, CacheRead: 0, CacheWrite: 0},
+		ContextWindow: config.ContextWindow,
+		MaxTokens:     config.MaxTokens,
+		Reasoning:     false,
+		Headers:       cloneStringMap(config.Headers),
+		Compat:        cloneAnyMap(config.Compat),
 	}
 }
 
@@ -80,7 +96,14 @@ func buildModelsFromConfig(config ModelConfig) []Model {
 func (registry *Registry) Refresh() {
 	registry.lock.Lock()
 	defer registry.lock.Unlock()
-	registry.models = buildModelsFromConfig(registry.config)
+	registry.models = buildOneModelList(registry.config)
+}
+
+func buildOneModelList(config ModelConfig) []Model {
+	if config.Model == "" {
+		return []Model{}
+	}
+	return []Model{buildOneModel(config)}
 }
 
 // Error returns nil (no discovery/config errors in simplified mode).
@@ -110,7 +133,7 @@ func (registry *Registry) Available() []Model {
 	return registry.All()
 }
 
-// HasAuth reports whether the custom model has an API key configured.
+// HasAuth reports whether any model has an API key configured.
 func (registry *Registry) HasAuth(_ string) bool {
 	registry.lock.RLock()
 	defer registry.lock.RUnlock()
@@ -118,21 +141,20 @@ func (registry *Registry) HasAuth(_ string) bool {
 }
 
 // RequestAuth returns auth for a model request.
-func (registry *Registry) RequestAuth(_ string) RequestAuth {
+func (registry *Registry) RequestAuth(provider string) RequestAuth {
 	registry.lock.RLock()
-	config := registry.config
-	registry.lock.RUnlock()
+	defer registry.lock.RUnlock()
 
-	if config.APIKey == "" {
-		return RequestAuth{APIKey: "", Error: "missing API key", OK: false}
+	if registry.config.APIKey != "" {
+		return RequestAuth{
+			Headers: cloneStringMap(registry.config.Headers),
+			APIKey:  registry.config.APIKey,
+			Error:   "",
+			OK:      true,
+		}
 	}
 
-	return RequestAuth{
-		Headers: cloneStringMap(config.Headers),
-		APIKey:  config.APIKey,
-		Error:   "",
-		OK:      true,
-	}
+	return RequestAuth{APIKey: "", Error: "missing API key", OK: false}
 }
 
 // RequestAuthContext returns auth (no OAuth refresh needed).
@@ -145,5 +167,5 @@ func (registry *Registry) SetModel(config ModelConfig) {
 	registry.lock.Lock()
 	defer registry.lock.Unlock()
 	registry.config = config
-	registry.models = buildModelsFromConfig(config)
+	registry.models = buildOneModelList(config)
 }

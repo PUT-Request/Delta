@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 	"encoding/json"
+	"math/rand"
 	"time"
 
 	"github.com/omarluq/librecode/internal/transcript"
@@ -68,6 +69,7 @@ func (app *App) sendDraft(ctx context.Context, draft promptDraft, visible bool) 
 	}
 
 	app.working = true
+	app.loaderWord = unhingedLoaderWords[rand.Intn(len(unhingedLoaderWords))]
 	app.workStartedAt = time.Now()
 
 	app.workFrame = 0

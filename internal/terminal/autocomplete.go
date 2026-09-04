@@ -138,8 +138,11 @@ func (app *App) workingLoaderText() string {
 		return "Compacting context..."
 	}
 
-	idx := rand.Intn(len(unhingedLoaderWords))
-	return unhingedLoaderWords[idx]
+	if app.loaderWord != "" {
+		return app.loaderWord
+	}
+
+	return unhingedLoaderWords[rand.Intn(len(unhingedLoaderWords))]
 }
 
 func (app *App) workingIndicatorStyle() tcell.Style {

@@ -829,6 +829,7 @@ func (app *App) restoreReturnedSteering(encoded string, promptID uint64) {
 
 func (app *App) finishPrompt() {
 	app.working = false
+	app.loaderWord = ""
 	app.steeringMessages = nil
 	app.streamingText = ""
 	app.streamingThinkingText = ""

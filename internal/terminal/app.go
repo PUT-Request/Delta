@@ -225,6 +225,7 @@ type App struct {
 	bracketedPaste              bool
 	hideThinking                bool
 	working                     bool
+	loaderWord                  string
 	refreshInFlight             bool
 	toolsExpanded               bool
 	authWorking                 bool

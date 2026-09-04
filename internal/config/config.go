@@ -61,6 +61,20 @@ type AssistantConfig struct {
 	Headers       map[string]string `json:"headers,omitempty" mapstructure:"headers" yaml:"headers,omitempty"`
 	Compat        map[string]any    `json:"compat,omitempty" mapstructure:"compat" yaml:"compat,omitempty"`
 	Retry         RetryConfig       `json:"retry" mapstructure:"retry" yaml:"retry"`
+	Models        []ModelEntry      `json:"models,omitempty" mapstructure:"models" yaml:"models,omitempty"`
+}
+
+// ModelEntry defines one model in the models list.
+type ModelEntry struct {
+	Name          string            `json:"name" yaml:"name"`
+	BaseURL       string            `json:"base_url,omitempty" yaml:"base_url,omitempty"`
+	APIKey        string            `json:"api_key,omitempty" yaml:"api_key,omitempty"`
+	Model         string            `json:"model" yaml:"model"`
+	ContextWindow int               `json:"context_window,omitempty" yaml:"context_window,omitempty"`
+	MaxTokens     int               `json:"max_tokens,omitempty" yaml:"max_tokens,omitempty"`
+	API           string            `json:"api,omitempty" yaml:"api,omitempty"`
+	Headers       map[string]string `json:"headers,omitempty" yaml:"headers,omitempty"`
+	Compat        map[string]any    `json:"compat,omitempty" yaml:"compat,omitempty"`
 }
 
 // ContextConfig controls local context-window budgeting before provider requests.

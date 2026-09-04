@@ -33,8 +33,8 @@ func newRootCmd() *cobra.Command {
 	var resumeSession string
 
 	cmd := &cobra.Command{
-		Use:           "librecode",
-		Short:         "librecode is an AI assistant for coding work",
+		Use:           "delta",
+		Short:         "delta is a minimal TUI coding agent",
 		Version:       vinfo.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,

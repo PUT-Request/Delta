@@ -25,6 +25,21 @@ func NewModelService(injector do.Injector) (*ModelService, error) {
 
 	cfg := configService.Get()
 
+	var models []model.ModelConfig
+	for _, entry := range cfg.Assistant.Models {
+		models = append(models, model.ModelConfig{
+			BaseURL:       entry.BaseURL,
+			APIKey:        entry.APIKey,
+			Model:         entry.Model,
+			Name:          entry.Name,
+			ContextWindow: entry.ContextWindow,
+			MaxTokens:     entry.MaxTokens,
+			API:           entry.API,
+			Headers:       entry.Headers,
+			Compat:        entry.Compat,
+		})
+	}
+
 	registry := model.NewRegistryContext(ctx, &model.RegistryOptions{
 		ConfigReader: nil,
 		Model: model.ModelConfig{
@@ -37,6 +52,7 @@ func NewModelService(injector do.Injector) (*ModelService, error) {
 			Compat:        cfg.Assistant.Compat,
 			API:           cfg.Assistant.API,
 		},
+		Models: models,
 	})
 
 	return &ModelService{Registry: registry}, nil

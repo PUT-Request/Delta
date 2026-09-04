@@ -31,6 +31,7 @@ func (app *App) cancelActiveCompaction() {
 func (app *App) cancelActivePrompt(_ context.Context) {
 	if app.activePrompt == nil {
 		app.working = false
+		app.loaderWord = ""
 		app.streamingText = ""
 		app.streamingThinkingText = ""
 		app.resetStreamingBlocks()
