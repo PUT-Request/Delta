@@ -1,0 +1,56 @@
+// Package assistant orchestrates conversations, extensions, cache, and prompt execution.
+package assistant
+
+import (
+	"context"
+	"testing"
+
+	"github.com/samber/oops"
+	"github.com/stretchr/testify/require"
+)
+
+func TestRuntime_PrepareCompletionRequestWithAutoCompactionInputValidation(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]*completionRequestPreparationInput{
+		"rejects nil input": nil,
+		"rejects nil auth": {
+			selectedModel: nil,
+			onEvent:       nil,
+			auth:          nil,
+			sessionID:     "",
+			cwd:           "",
+			prompt:        "",
+			lineage:       nil,
+		},
+	}
+
+	for testName, input := range tests {
+		t.Run(testName, func(t *testing.T) {
+			t.Parallel()
+
+			runtime := runtimeWithoutDependencies()
+			build, compactionEntry, err := runtime.prepareCompletionRequestWithAutoCompaction(
+				context.Background(),
+				input,
+			)
+
+			require.Nil(t, build)
+			require.Nil(t, compactionEntry)
+			requirePrepareInputError(t, err)
+		})
+	}
+}
+
+func runtimeWithoutDependencies() Runtime {
+	return *newRuntimeFromDeps(nil)
+}
+
+func requirePrepareInputError(t *testing.T, err error) {
+	t.Helper()
+
+	require.Error(t, err)
+	oopsErr, ok := oops.AsOops(err)
+	require.True(t, ok)
+	require.Equal(t, "context_prepare_input", oopsErr.Code())
+}
